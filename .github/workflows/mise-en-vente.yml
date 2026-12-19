@@ -1,0 +1,37 @@
+name: mise-en-vente
+# Une seule fois : le 20 decembre 2026 a 11:00 UTC (12 h en France), ajoute les liens d'achat
+# de Merlin Alpha et 7pack Alpha au catalogue du Hub. GitHub peut retarder un peu les taches planifiees.
+on:
+  schedule:
+    - cron: '0 11 20 12 *'
+permissions:
+  contents: write
+jobs:
+  vente:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Catalogue + liens d'achat
+        run: |
+          gh release download catalog -p catalog.json -D . --clobber -R "$GITHUB_REPOSITORY"
+          cat > patch.py <<'PY'
+          import json, sys
+          p = sys.argv[1]
+          c = json.load(open(p, encoding='utf-8-sig'))
+          BUY = {
+              'merlin':    'https://buy.stripe.com/eVq28l18ngCf9sfeY53wQ01',
+              'sevenpack': 'https://buy.stripe.com/6oU4gt7wL2LpcEr03b3wQ02',
+          }
+          n = 0
+          for x in c['plugins']:
+              if x['id'] in BUY:
+                  x['buy'] = BUY[x['id']]
+                  x['priceText'] = '29 \u20ac'
+                  n += 1
+          assert n == 2, 'fiches introuvables'
+          json.dump(c, open(p, 'w', encoding='utf-8-sig'), ensure_ascii=False, indent=2)
+          print('ok', n, 'fiches', len(c['plugins']), 'plugins')
+          PY
+          python3 patch.py catalog.json
+          gh release upload catalog catalog.json --clobber -R "$GITHUB_REPOSITORY"
