@@ -1,6 +1,6 @@
 name: mise-en-vente
 # Une seule fois : le 20 decembre 2026 a 11:00 UTC (12 h en France), ajoute les liens d'achat
-# de Merlin Alpha et 7pack Alpha au catalogue du Hub. GitHub peut retarder un peu les taches planifiees.
+# de Merlin Alpha et 7pack Alpha, et la fiche du Pack Alpha, au catalogue du Hub. GitHub peut retarder un peu les taches planifiees.
 on:
   schedule:
     - cron: '0 11 20 12 *'
@@ -30,6 +30,30 @@ jobs:
                   x['priceText'] = '29 \u20ac'
                   n += 1
           assert n == 2, 'fiches introuvables'
+          PACK = json.loads(r'''
+          {
+            "id": "pack-alpha",
+            "name": "Pack Alpha",
+            "version": "1.0",
+            "category": "pack",
+            "price": "paid",
+            "priceText": "49 \u20ac",
+            "buy": "https://buy.stripe.com/fZuaERcR5fyb6g38zH3wQ0b",
+            "includes": [
+              "merlin",
+              "sevenpack"
+            ],
+            "changelog": "Merlin Alpha + 7pack Alpha",
+            "icon": "https://github.com/Mikshake64x/sidekeyhub-releases/releases/download/catalog/icon-pack-alpha.png",
+            "shot": "https://github.com/Mikshake64x/sidekeyhub-releases/releases/download/catalog/shot-pack-alpha.jpg",
+            "about": {
+              "fr": "Merlin Alpha et 7pack Alpha ensemble, une licence pour chacun, \u00e0 49 \u20ac au lieu de 58 \u20ac.\n\n\u2022 Merlin Alpha : analyseur audio avanc\u00e9 (spectres, spectrogrammes, oscilloscope, vectorscope, LUFS)\n\u2022 7pack Alpha : compresseur multibande 7 bandes\n\nApr\u00e8s l'achat, les deux licences arrivent par e-mail et se d\u00e9bloquent dans le Hub.",
+              "en": "Merlin Alpha and 7pack Alpha together, one licence for each, for 49 \u20ac instead of 58 \u20ac.\n\n\u2022 Merlin Alpha: advanced audio analyzer (spectrums, spectrograms, oscilloscope, vectorscope, LUFS)\n\u2022 7pack Alpha: 7-band multiband compressor\n\nAfter purchase, both licences arrive by e-mail and unlock in the Hub."
+            }
+          }
+          ''')
+          c['plugins'] = [x for x in c['plugins'] if x['id'] != PACK['id']]
+          c['plugins'].append(PACK)
           json.dump(c, open(p, 'w', encoding='utf-8-sig'), ensure_ascii=False, indent=2)
           print('ok', n, 'fiches', len(c['plugins']), 'plugins')
           PY
